@@ -5,7 +5,7 @@ import type { Incident } from "./models";
 import { renderMarkdown } from "./markdown";
 import { entriesOf } from "./pages/incident-card";
 import { notFound } from "./problem";
-import { serviceStatuses, stateOf, worst } from "./status";
+import { bannerOf, serviceStatuses, startsSoon, stateOf, worst } from "./status";
 import type { AppEnv } from "./types";
 import type {
   ActivityView,
@@ -25,7 +25,7 @@ async function versionOf(d1: D1Database, now: string): Promise<string> {
     db.listActivity(d1, { limit: 1 }),
     db.listCurrentIncidents(d1, now),
   ]);
-  const states = current.map((i) => `${i.id}:${stateOf(i, now)}`);
+  const states = current.map((i) => `${i.id}:${startsSoon(i, now) ? "soon" : stateOf(i, now)}`);
   return [activity[0]?.id ?? 0, ...states].join(" ");
 }
 
@@ -76,9 +76,11 @@ export const adminViews = new Hono<AppEnv>()
       db.queueProgress(DB),
     ]);
     const ids = services.map((s) => s.id);
+    const overall = worst(serviceStatuses(ids, current, now).values());
     return c.json<DashboardView>({
       version,
-      overall: worst(serviceStatuses(ids, current, now).values()),
+      overall,
+      banner: bannerOf(overall, current, now),
       services,
       current: current.map((i) => viewIncident(i, now)),
       past,

@@ -259,6 +259,22 @@ export async function listTransitions(
   return results;
 }
 
+/** Whether maintenance starts in (from, to]. */
+export async function maintenanceStartsIn(
+  db: D1Database,
+  from: string,
+  to: string,
+): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 AS found FROM incidents
+       WHERE impact = 'maintenance' AND starts_at > ? AND starts_at <= ? LIMIT 1`,
+    )
+    .bind(from, to)
+    .first();
+  return row !== null;
+}
+
 function incidentStatements(
   db: D1Database,
   id: string,

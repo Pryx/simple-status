@@ -1,6 +1,6 @@
 /** What the admin app's pages show: the JSON of /admin/api/v1/views/…, types only. */
 import type { Activity, Incident, Service } from "./models";
-import type { State, Status } from "./status";
+import type { Banner, State, Status } from "./status";
 
 interface View {
   /** Changes when what the admin pages show does; /admin/api/v1/version has the latest. */
@@ -24,6 +24,7 @@ export interface ViewIncident extends Incident {
 
 export interface DashboardView extends View {
   overall: Status;
+  banner: Banner;
   services: Service[];
   current: ViewIncident[];
   past: PastPage;

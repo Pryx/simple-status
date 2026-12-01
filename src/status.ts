@@ -39,6 +39,39 @@ export function worst(statuses: Iterable<Status>): Status {
   return result;
 }
 
+/** How long before it starts maintenance is announced in the banner. */
+export const SOON_MS = 15 * 60_000;
+
+/** The time from which something starting at `now` + SOON_MS starts soon. */
+export const soonLimit = (now: string) => new Date(Date.parse(now) + SOON_MS).toISOString();
+
+/** Whether maintenance starts within the next 15 minutes. */
+export const startsSoon = (incident: Timed & { impact: Impact }, now: string) =>
+  incident.impact === "maintenance" &&
+  stateOf(incident, now) === "upcoming" &&
+  incident.starts_at <= soonLimit(now);
+
+export interface Banner {
+  label: string;
+  /** Classes for its colour. */
+  class: string;
+}
+
+/**
+ * The headline: the overall status, or that maintenance starts soon. Only while all is
+ * well: an outage, or maintenance going on already, matters more.
+ */
+export function bannerOf(
+  overall: Status,
+  incidents: readonly (Timed & { impact: Impact })[],
+  now: string,
+): Banner {
+  if (overall === "operational" && incidents.some((i) => startsSoon(i, now))) {
+    return { label: "Maintenance starts soon", class: "status-operational soon" };
+  }
+  return { label: BANNER_LABELS[overall], class: `status-${overall}` };
+}
+
 export interface AffectingIncident extends Timed {
   impact: Impact;
   service_ids: readonly string[];

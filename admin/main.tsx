@@ -2,7 +2,7 @@
 import { render } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Activity } from "../src/models";
-import { BANNER_LABELS, STATUS_LABELS, UPDATE_STATUS_LABELS } from "../src/status";
+import { STATUS_LABELS, UPDATE_STATUS_LABELS } from "../src/status";
 import type {
   ActivityView,
   DashboardView,
@@ -153,8 +153,8 @@ function Dashboard() {
         </a>
       }
     >
-      <p class={`admin-banner status-${data.overall}`}>
-        {BANNER_LABELS[data.overall]} <a href={`${siteUrl}/`}>View status page</a>
+      <p class={`admin-banner ${data.banner.class}`}>
+        {data.banner.label} <a href={`${siteUrl}/`}>View status page</a>
       </p>
       <PublishStatus queue={data.queue} />
       <section>

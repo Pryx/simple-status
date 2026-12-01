@@ -15,7 +15,7 @@ import type { Incident, Service } from "./db";
 import { feed } from "./feed";
 import { langOf } from "./pages/layout";
 import { HomePage, IncidentPage, MonthPage, type SiteInfo } from "./pages/public";
-import { serviceStatuses, stateOf, worst } from "./status";
+import { serviceStatuses, soonLimit, stateOf, worst } from "./status";
 
 /** Pages published within an admin request; the cron job does the rest. */
 export const PUBLISH_NOW = 8;
@@ -295,7 +295,9 @@ export async function scheduledPublish(env: Env): Promise<void> {
     await db.setState(env.DB, "version", deployed);
   } else {
     const changed = await db.listTransitions(env.DB, checkedAt, now);
-    if (changed.length > 0) await db.enqueue(env.DB, pagesOf(...changed), now);
+    // Maintenance starting soon is announced on the home page.
+    const soon = await db.maintenanceStartsIn(env.DB, soonLimit(checkedAt), soonLimit(now));
+    if (soon || changed.length > 0) await db.enqueue(env.DB, pagesOf(...changed), now);
   }
   await db.setState(env.DB, "checked_at", now);
   await publishQueued(env, PUBLISH_PER_RUN);

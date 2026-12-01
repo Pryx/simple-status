@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serviceStatuses, stateOf, worst } from "../src/status";
+import { bannerOf, type Impact, serviceStatuses, stateOf, worst } from "../src/status";
 
 const NOW = "2026-11-22T12:00:00.000Z";
 const BEFORE = "2026-11-22T11:00:00.000Z";
@@ -16,6 +16,28 @@ describe("stateOf", () => {
   });
   it("is ended from its end time on", () => {
     expect(stateOf({ starts_at: BEFORE, ends_at: NOW }, NOW)).toBe("ended");
+  });
+});
+
+describe("bannerOf", () => {
+  const starting = (minutes: number, impact: Impact = "maintenance") => ({
+    impact,
+    starts_at: new Date(Date.parse(NOW) + minutes * 60_000).toISOString(),
+    ends_at: "2026-11-23T12:00:00.000Z",
+  });
+  const soon = { label: "Maintenance starts soon", class: "status-operational soon" };
+
+  it("announces maintenance in the 15 minutes before it", () => {
+    expect(bannerOf("operational", [starting(16)], NOW).label).toBe("All systems operational");
+    expect(bannerOf("operational", [starting(15)], NOW)).toEqual(soon);
+    expect(bannerOf("operational", [starting(60), starting(1)], NOW)).toEqual(soon);
+    expect(bannerOf("operational", [starting(0)], NOW)).not.toEqual(soon);
+  });
+  it("but only maintenance, and only while all is well", () => {
+    expect(bannerOf("operational", [starting(5, "minor_outage")], NOW)).not.toEqual(soon);
+    for (const status of ["maintenance", "minor_outage", "major_outage"] as const) {
+      expect(bannerOf(status, [starting(5)], NOW).class).toBe(`status-${status}`);
+    }
   });
 });
 

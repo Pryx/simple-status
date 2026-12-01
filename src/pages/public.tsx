@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx";
 import type { Incident, Service } from "../db";
-import { BANNER_LABELS, type Status, stateOf } from "../status";
+import { bannerOf, type Status, stateOf } from "../status";
 import { IncidentCard } from "./incident-card";
 import { Layout, StatusBadge, ThemeToggle } from "./layout";
 
@@ -174,6 +174,7 @@ export function HomePage(props: {
   const services = byId(site.services);
   const active = props.current.filter((i) => stateOf(i, site.now) === "active");
   const upcoming = props.current.filter((i) => stateOf(i, site.now) === "upcoming");
+  const banner = bannerOf(props.overall, props.current, site.now);
   const cards = (incidents: Incident[]) =>
     incidents.map((i) => (
       <IncidentCard incident={i} services={services} now={site.now} href={incidentPath(i.id)} />
@@ -182,10 +183,10 @@ export function HomePage(props: {
   return (
     <Page title={site.name} site={site}>
       {/* app.js refreshes the [data-live] parts every 15 s. */}
-      <header class={`hero status-${props.overall}`} data-live-class="hero">
+      <header class={`hero ${banner.class}`} data-live-class="hero">
         <TopBar site={site} />
         <h1 class="wrap" data-live="banner" aria-live="polite">
-          {BANNER_LABELS[props.overall]}
+          {banner.label}
         </h1>
       </header>
       <main class="wrap" data-live="main">

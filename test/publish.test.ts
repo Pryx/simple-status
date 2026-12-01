@@ -250,6 +250,43 @@ describe("cron job", () => {
     expect((await published("incidents/direct"))?.text).toContain("Added directly");
   });
 
+  it("announces maintenance 15 minutes before it starts, on its own", async () => {
+    const s = await createService();
+    await runCron(); // Records the version and the time.
+    const maintenance = await createIncident({
+      impact: "maintenance",
+      service_ids: [s.id],
+      starts_at: hoursFromNow(1),
+      ends_at: hoursFromNow(2),
+    });
+    const version = async () =>
+      (await admin("GET", "/version")).json<{ version: string }>().then((v) => v.version);
+    const before = await version();
+    const home = async () => (await published("index.html"))?.text;
+    expect(await home()).toContain("All systems operational");
+
+    // Move the clock: it now starts in just under 15 minutes; a minute ago it didn't.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE incidents SET starts_at = ? WHERE id = ?").bind(
+        hoursFromNow(14.5 / 60),
+        maintenance.id,
+      ),
+      env.DB.prepare("UPDATE site_state SET value = ? WHERE key = 'checked_at'").bind(
+        hoursFromNow(-1 / 60),
+      ),
+    ]);
+    await runCron();
+    expect(await home()).toContain("Maintenance starts soon");
+    expect(await home()).toContain('class="hero status-operational soon"');
+    expect(await version()).not.toBe(before);
+    // The status itself is still operational.
+    expect((await publishedJson<{ status: string }>("api/v1/summary")).status).toBe("operational");
+
+    // Nothing more to announce: the next run publishes nothing.
+    await runCron();
+    expect(await db.queueLength(env.DB)).toBe(0);
+  });
+
   it("publishes maintenance starting and ending on its own", async () => {
     const s = await createService();
     await runCron(); // Records the version and the time.
