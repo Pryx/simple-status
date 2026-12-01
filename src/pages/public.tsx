@@ -20,6 +20,8 @@ const CSP = [
 
 export interface SiteInfo {
   name: string;
+  /** Language tag of the pages, e.g. "en-GB": the language of dates and times. */
+  lang: string;
   /** Paths of the logo, and of a version for dark mode, under public/. */
   logo?:
     | {
@@ -38,9 +40,9 @@ export const historyPath = (month: string) => `/history/${month}`;
 export const incidentPath = (id: string) => `/incidents/${id}`;
 
 /** "2026-11" → "November 2026". */
-export function monthName(month: string): string {
+export function monthName(month: string, lang: string): string {
   const [year = 0, m = 1] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, m - 1)).toLocaleString("en", {
+  return new Date(Date.UTC(year, m - 1)).toLocaleString(lang, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -51,6 +53,7 @@ function Page(props: { title: string; site: SiteInfo; children: Child }) {
   return (
     <Layout
       title={props.title}
+      lang={props.site.lang}
       siteName={props.site.name}
       script="/static/app.js"
       head={
@@ -135,7 +138,7 @@ function Timeline(props: {
       ) : (
         <ol class="timeline-items">
           <li class="timeline-month">
-            <h3>{monthName(props.month)}</h3>
+            <h3>{monthName(props.month, props.site.lang)}</h3>
           </li>
           {props.incidents.map((i) => (
             <li class={`status-${i.impact}`}>
@@ -178,7 +181,7 @@ export function HomePage(props: {
 
   return (
     <Page title={site.name} site={site}>
-      {/* app.js refreshes the [data-live] parts every 60 s. */}
+      {/* app.js refreshes the [data-live] parts every 15 s. */}
       <header class={`hero status-${props.overall}`} data-live-class="hero">
         <TopBar site={site} />
         <h1 class="wrap" data-live="banner" aria-live="polite">
@@ -229,7 +232,7 @@ export function MonthPage(props: {
   older: string | null;
 }) {
   return (
-    <Page title={`Past incidents, ${monthName(props.month)}`} site={props.site}>
+    <Page title={`Past incidents, ${monthName(props.month, props.site.lang)}`} site={props.site}>
       <TopBar site={props.site} />
       <Timeline
         site={props.site}

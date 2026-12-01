@@ -262,6 +262,20 @@ export const adminApi = new Hono<AppEnv>()
     return c.body(null, 204);
   })
 
+  /**
+   * Changes whenever what the admin pages show does: with each recorded change, and as
+   * incidents start or end on their own. Open admin pages poll it to know when to reload.
+   */
+  .get("/version", async (c) => {
+    const now = new Date().toISOString();
+    const [activity, current] = await Promise.all([
+      db.listActivity(c.env.DB, { limit: 1 }),
+      db.listCurrentIncidents(c.env.DB, now),
+    ]);
+    const states = current.map((i) => `${i.id}:${stateOf(i, now)}`);
+    return c.json({ version: [activity[0]?.id ?? 0, ...states].join(" ") });
+  })
+
   // Publishing and previews
 
   /**

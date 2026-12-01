@@ -34,6 +34,7 @@ const ADMIN_ROUTES = [
   ["DELETE", "/admin/api/v1/incidents/x"],
   ["POST", "/admin/api/v1/incidents/x/updates"],
   ["DELETE", "/admin/api/v1/incidents/x/updates/y"],
+  ["GET", "/admin/api/v1/version"],
   ["POST", "/admin/api/v1/publish"],
   ["POST", "/admin/api/v1/preview"],
   ["GET", "/"],

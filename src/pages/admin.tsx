@@ -26,7 +26,7 @@ import {
 import type { AppEnv } from "../types";
 import { IncidentCard } from "./incident-card";
 import { PUBLISH_PER_RUN } from "../publish";
-import { Layout, StatusBadge, ThemeToggle, Time } from "./layout";
+import { langOf, Layout, StatusBadge, ThemeToggle, Time } from "./layout";
 
 const API = "/admin/api/v1";
 const PAST_PAGE_SIZE = 20;
@@ -38,6 +38,7 @@ const publicUrl = (siteUrl: string, path: string) => `${siteUrl.replace(/\/+$/, 
 
 function AdminPage(props: {
   title: string;
+  lang: string;
   siteName: string;
   siteUrl: string;
   admin: string;
@@ -48,7 +49,12 @@ function AdminPage(props: {
   const current = (section: typeof props.section) =>
     props.section === section ? "page" : undefined;
   return (
-    <Layout title={props.title} siteName={`${props.siteName} admin`} script="/static/admin.js">
+    <Layout
+      title={props.title}
+      lang={props.lang}
+      siteName={`${props.siteName} admin`}
+      script="/static/admin.js"
+    >
       <header class="admin-bar">
         <div class="wrap">
           <a class="site-name" href="/admin">
@@ -91,13 +97,20 @@ function AdminPage(props: {
           </span>
         </div>
       </header>
-      <main class="wrap admin">
+      {/* admin.js reloads the page when this changes, unless someone is editing. */}
+      <main class="wrap admin" data-version-url={`${API}/version`}>
+        <p class="hint" role="status" data-stale hidden>
+          Something has changed since you opened this page. <a href="">Reload</a> to see it (what
+          you've typed here will be lost).
+        </p>
         <div class="page-head">
           <h1>{props.title}</h1>
           {props.actions}
         </div>
         {props.children}
       </main>
+      {/* Confirms what was just done; filled in by admin.js. */}
+      <p class="toast" role="status" data-toast />
     </Layout>
   );
 }
@@ -107,6 +120,9 @@ function ApiForm(props: {
   action: string;
   method: "POST" | "PATCH";
   redirect: string;
+  /** The button's label for screen readers meanwhile, and the confirmation afterwards. */
+  busy: string;
+  done: string;
   class?: string;
   children: Child;
 }) {
@@ -118,6 +134,8 @@ function ApiForm(props: {
       data-api={props.action}
       data-method={props.method}
       data-redirect={props.redirect}
+      data-busy={props.busy}
+      data-done={props.done}
     >
       {props.children}
       <p class="error" role="alert" hidden />
@@ -157,6 +175,8 @@ function MarkdownField(props: {
   rows: number;
   maxlength: number;
   placeholder?: string;
+  /** Can't be blank, unless the form's status is this one. */
+  requiredUnless?: UpdateStatus;
 }) {
   return (
     <textarea
@@ -166,6 +186,8 @@ function MarkdownField(props: {
       placeholder={props.placeholder}
       aria-label={props.label}
       data-markdown={`${API}/preview`}
+      data-required-unless={props.requiredUnless}
+      data-blank={props.requiredUnless && "Write what's happening."}
     >
       {props.value}
     </textarea>
@@ -197,6 +219,8 @@ function UpdateComposer(props: { incident: Incident; now: string; redirect: stri
       action={`${API}/incidents/${incident.id}/updates`}
       method="POST"
       redirect={props.redirect}
+      busy="Posting…"
+      done="Update posted."
       class="composer"
     >
       <MarkdownField
@@ -205,6 +229,7 @@ function UpdateComposer(props: { incident: Incident; now: string; redirect: stri
         rows={3}
         maxlength={5000}
         placeholder="Post an update…"
+        requiredUnless="ended"
       />
       <div class="composer-footer">
         <fieldset class="pills">
@@ -234,6 +259,8 @@ function IncidentForm(props: { incident: Incident | null; services: Service[] })
       action={i ? `${API}/incidents/${i.id}` : `${API}/incidents`}
       method={i ? "PATCH" : "POST"}
       redirect={i ? `/admin/incidents/${i.id}` : "/admin"}
+      busy={i ? "Saving…" : "Creating…"}
+      done={i ? "Changes saved." : "Incident created."}
       class="card form-card stack"
     >
       <label>
@@ -241,6 +268,7 @@ function IncidentForm(props: { incident: Incident | null; services: Service[] })
         <input
           name="title"
           required
+          data-blank="Enter a title."
           maxlength={200}
           value={i?.title}
           placeholder="Slow API responses"
@@ -255,7 +283,8 @@ function IncidentForm(props: { incident: Incident | null; services: Service[] })
           </label>
         ))}
       </fieldset>
-      <fieldset class="choices">
+      {/* A group can't be required in HTML: admin.js checks it, and marks it invalid. */}
+      <fieldset class="choices" data-require-one aria-describedby="services-error">
         <legend>Affected services</legend>
         {props.services.length === 0 && (
           <p class="empty">
@@ -268,6 +297,9 @@ function IncidentForm(props: { incident: Incident | null; services: Service[] })
             <span>{s.name}</span>
           </label>
         ))}
+        <p class="field-error" id="services-error" role="alert" hidden>
+          Choose at least one service.
+        </p>
       </fieldset>
       <div class="two-columns">
         <label>
@@ -285,7 +317,7 @@ function IncidentForm(props: { incident: Incident | null; services: Service[] })
             required
             disabled={impact !== "maintenance"}
           />
-          <small>When the maintenance is planned to end.</small>
+          <small>Planned end, at least 15 minutes after the start.</small>
         </label>
       </div>
       <label>
@@ -475,6 +507,7 @@ export const adminPages = new Hono<AppEnv>()
     return c.html(
       <AdminPage
         title="Dashboard"
+        lang={langOf(c.env)}
         siteName={c.env.SITE_NAME}
         siteUrl={c.env.SITE_URL}
         admin={c.var.admin}
@@ -555,6 +588,7 @@ export const adminPages = new Hono<AppEnv>()
     c.html(
       <AdminPage
         title="New incident"
+        lang={langOf(c.env)}
         siteName={c.env.SITE_NAME}
         siteUrl={c.env.SITE_URL}
         admin={c.var.admin}
@@ -578,6 +612,7 @@ export const adminPages = new Hono<AppEnv>()
     return c.html(
       <AdminPage
         title={incident.title}
+        lang={langOf(c.env)}
         siteName={c.env.SITE_NAME}
         siteUrl={c.env.SITE_URL}
         admin={c.var.admin}
@@ -655,6 +690,7 @@ export const adminPages = new Hono<AppEnv>()
     return c.html(
       <AdminPage
         title="Activity"
+        lang={langOf(c.env)}
         siteName={c.env.SITE_NAME}
         siteUrl={c.env.SITE_URL}
         admin={c.var.admin}
@@ -684,6 +720,7 @@ export const adminPages = new Hono<AppEnv>()
     return c.html(
       <AdminPage
         title="Services"
+        lang={langOf(c.env)}
         siteName={c.env.SITE_NAME}
         siteUrl={c.env.SITE_URL}
         admin={c.var.admin}
@@ -755,9 +792,18 @@ export const adminPages = new Hono<AppEnv>()
           action={`${API}/services`}
           method="POST"
           redirect="/admin/services"
+          busy="Adding…"
+          done="Service added."
           class="card form-card add-service"
         >
-          <input name="name" required maxlength={100} placeholder="Name" aria-label="Name" />
+          <input
+            name="name"
+            required
+            data-blank="Enter a name."
+            maxlength={100}
+            placeholder="Name"
+            aria-label="Name"
+          />
           <input
             name="description"
             maxlength={500}

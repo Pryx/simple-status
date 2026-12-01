@@ -50,7 +50,7 @@ flowchart LR
   request. The cron job renders the rest, re-renders incidents that started or ended
   on their own since its last run, and re-renders everything when the deployed
   version changes. Edges cache pages for 30 s; the public page polls itself every
-  60 s.
+  15 s, and when its tab is shown again.
 
 ## Data model
 
@@ -168,7 +168,7 @@ flowchart LR
 
 ### 3 – Public page
 - Server-rendered HTML (Hono JSX) and one small CSS file, plus a small script for
-  relative times, local time zones and 60 s auto-refresh.
+  relative times, local time zones and 15 s auto-refresh.
 - Contents: the overall banner, services with their status, active incidents,
   upcoming maintenance, and the recent history with a "load more" link; plus a page
   for each incident.

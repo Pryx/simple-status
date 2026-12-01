@@ -49,6 +49,9 @@
   "vars": {
     // Shown at the top of the public pages, in titles and in the feed.
     "SITE_NAME": "Status",
+    // The language dates and times are written in, whatever the visitor's browser uses:
+    // "en" (6:30 PM), "en-GB" (18:30). The text is English and isn't translated.
+    "SITE_LANG": "en",
     // Optional: a logo shown before the name, as a file under public/, e.g.
     // "site/logo.svg" (public/site/ stays out of the repository), and a version for
     // dark mode. Both are copied to the site.

@@ -1408,6 +1408,97 @@ legend {
   font-size: 0.85rem;
 }
 
+/* Admin: a group of choices that needs at least one. */
+.choices.invalid legend,
+.field-error {
+  color: var(--text-major_outage);
+}
+
+.choices.invalid .choice span {
+  border-color: var(--text-major_outage);
+}
+
+.field-error {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* Admin: a text field that can't be blank, with its message. */
+input[aria-invalid="true"],
+.md-editor:has(textarea[aria-invalid="true"]) {
+  border-color: var(--text-major_outage);
+}
+
+span.field-error {
+  display: block;
+  font-weight: 400;
+}
+
+/* Below the row of fields and the button. */
+.add-service .field-error {
+  order: 1;
+}
+
+.composer.collapsed .field-error {
+  display: none;
+}
+
+/* Admin: a button whose request is running, and the confirmation afterwards. */
+button.busy {
+  position: relative;
+  cursor: progress;
+  /* Hides the text but keeps its space, and currentColor for the loader. */
+  -webkit-text-fill-color: transparent;
+}
+
+button.busy::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 1.15em;
+  height: 1.15em;
+  margin: auto;
+  box-sizing: border-box;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 10;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.65rem 1.1rem;
+  border-radius: 0.5rem;
+  background: var(--fill-operational);
+  color: #fff;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  transform: translateX(-50%);
+}
+
+.toast:empty {
+  padding: 0;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.busy::before {
+    animation-duration: 3s;
+  }
+}
+
 /* Narrow screens: an incident's labels go on a row of their own, under the title. */
 @media (max-width: 40rem) {
   .incident > header {

@@ -27,7 +27,7 @@ export const incidentInput = (now: string) =>
       ends_at: timestamp.nullable().default(null),
       service_ids: z
         .array(z.string().min(1).max(64))
-        .min(1)
+        .min(1, "Choose at least one service")
         .max(100)
         .transform((ids) => [...new Set(ids)].sort()),
     })

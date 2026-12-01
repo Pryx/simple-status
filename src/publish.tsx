@@ -13,6 +13,7 @@ import type { HtmlEscapedString } from "hono/utils/html";
 import * as db from "./db";
 import type { Incident, Service } from "./db";
 import { feed } from "./feed";
+import { langOf } from "./pages/layout";
 import { HomePage, IncidentPage, MonthPage, type SiteInfo } from "./pages/public";
 import { serviceStatuses, stateOf, worst } from "./status";
 
@@ -239,7 +240,13 @@ export async function publishQueued(env: Env, limit: number): Promise<number> {
   const entries = await db.peekQueue(env.DB, limit);
   if (entries.length === 0) return 0;
   const services: Service[] = await db.listServices(env.DB);
-  const publisher = new Publisher(env, { name: env.SITE_NAME, logo: logoOf(env), now, services });
+  const publisher = new Publisher(env, {
+    name: env.SITE_NAME,
+    lang: langOf(env),
+    logo: logoOf(env),
+    now,
+    services,
+  });
   for (const entry of entries) {
     try {
       await publisher.publish(entry.key);

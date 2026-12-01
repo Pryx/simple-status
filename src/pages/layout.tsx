@@ -2,8 +2,21 @@ import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { type Status, STATUS_LABELS } from "../status";
 
+/**
+ * SITE_LANG as a language tag for <html lang>, which the scripts format times in (not the
+ * browser's language: the text around them isn't translated). English if it's not valid.
+ */
+export function langOf(env: { SITE_LANG: string }): string {
+  try {
+    return Intl.getCanonicalLocales(env.SITE_LANG.trim())[0] ?? "en";
+  } catch {
+    return "en";
+  }
+}
+
 export function Layout(props: {
   title: string;
+  lang: string;
   siteName: string;
   script: string;
   /** Extra elements for <head>. */
@@ -13,7 +26,7 @@ export function Layout(props: {
   return (
     <>
       {raw("<!doctype html>")}
-      <html lang="en">
+      <html lang={props.lang}>
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />

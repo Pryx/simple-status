@@ -19,6 +19,7 @@ export default defineConfig({
           ...secrets,
           // Fixed, whatever the site's own wrangler.jsonc says.
           SITE_NAME: "Status",
+          SITE_LANG: "en",
           SITE_URL: "",
           SITE_LOGO: "",
           SITE_LOGO_DARK: "",

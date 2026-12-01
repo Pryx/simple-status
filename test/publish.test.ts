@@ -99,6 +99,42 @@ describe("published status", () => {
   });
 });
 
+describe("admin version", () => {
+  const version = async () =>
+    (await (await admin("GET", "/version")).json<{ version: string }>()).version;
+
+  it("changes with each change, and only then", async () => {
+    const empty = await version();
+    const s = await createService();
+    const withService = await version();
+    expect(withService).not.toBe(empty);
+    await createIncident({ service_ids: [s.id] });
+    const withIncident = await version();
+    expect(withIncident).not.toBe(withService);
+    expect(await version()).toBe(withIncident);
+  });
+
+  it("changes when maintenance starts or ends on its own", async () => {
+    const s = await createService();
+    const incident = await createIncident({
+      impact: "maintenance",
+      service_ids: [s.id],
+      starts_at: hoursFromNow(1),
+      ends_at: hoursFromNow(2),
+    });
+    const upcoming = await version();
+    const move = (starts: number, ends: number) =>
+      env.DB.prepare("UPDATE incidents SET starts_at = ?, ends_at = ? WHERE id = ?")
+        .bind(hoursFromNow(starts), hoursFromNow(ends), incident.id)
+        .run();
+    await move(-1, 1);
+    const active = await version();
+    expect(active).not.toBe(upcoming);
+    await move(-2, -1);
+    expect(await version()).not.toBe(active);
+  });
+});
+
 describe("history by month", () => {
   it("pages past incidents by month, each linking to the next older one", async () => {
     const s = await createService();

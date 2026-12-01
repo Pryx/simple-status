@@ -10,6 +10,8 @@
   "vars": {
     "SITE_NAME": "Example status",
     "SITE_URL": "https://status.example.com",
+    // Language of dates and times: "en" (6:30 PM), "en-GB" (18:30). Text stays English.
+    "SITE_LANG": "en",
     // Files under public/site/, which also stays out of the repository.
     "SITE_LOGO": "",
     "SITE_LOGO_DARK": "",

@@ -1,8 +1,10 @@
-// Public pages: relative times in the viewer's time zone, a 60 s refresh of the
+// Public pages: relative times in the viewer's time zone, a 15 s refresh of the
 // current status, and infinite scroll for past incidents.
 
-const absolute = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+// The page's language (SITE_LANG), not the browser's: the text around isn't translated.
+const lang = document.documentElement.lang || "en";
+const absolute = new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" });
+const relative = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
 const UNITS = [
   ["year", 365 * 86400],
   ["month", 30 * 86400],
@@ -42,11 +44,14 @@ const served = new Map(
 
 localizeTimes(document);
 
-// Refresh the status every minute: the banner's colour ([data-live-class]) and the
+// Refresh the status every 15 s, and when the visitor returns to the tab: the banner's
+// colour ([data-live-class]) and the
 // [data-live] parts. A part the visitor is using (focus inside) waits for the next round.
 if (document.querySelector("[data-live]")) {
-  setInterval(async () => {
-    if (document.hidden) return;
+  let refreshing = false;
+  const refresh = async () => {
+    if (document.hidden || refreshing) return;
+    refreshing = true;
     try {
       const fresh = await fetchDocument(location.href);
       for (const el of document.querySelectorAll("[data-live-class]")) {
@@ -63,8 +68,12 @@ if (document.querySelector("[data-live]")) {
       }
     } catch {
       // Offline or unreachable: keep showing the last state.
+    } finally {
+      refreshing = false;
     }
-  }, 60_000);
+  };
+  setInterval(refresh, 15_000);
+  document.addEventListener("visibilitychange", refresh);
   // Keep relative times ("5 minutes ago") current between refreshes.
   setInterval(() => localizeTimes(document), 30_000);
 }

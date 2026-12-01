@@ -92,7 +92,9 @@ first deploy has to be the setup's: it's the one that sets the two Access secret
 **Your settings** (database id, addresses, name) are in `wrangler.site.jsonc`, which
 git ignores, like `.env.local`: it's merged over the defaults in `wrangler.jsonc`. A
 logo goes there too: `"SITE_LOGO": "site/logo.svg"`, and optionally `SITE_LOGO_DARK`,
-with the files under `public/site/` (also ignored). For Wrangler commands of your own,
+with the files under `public/site/` (also ignored). `SITE_LANG` is the language of dates
+and times (`en`, or `en-GB` for 18:30 instead of 6:30 PM); the text is English only.
+For Wrangler commands of your own,
 run `npm run site-config` and add `-c wrangler.site.json`.
 
 ## Importing from Server Status v2
