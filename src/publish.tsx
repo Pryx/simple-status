@@ -295,8 +295,8 @@ export async function scheduledPublish(env: Env): Promise<void> {
     await db.setState(env.DB, "version", deployed);
   } else {
     const changed = await db.listTransitions(env.DB, checkedAt, now);
-    // Maintenance starting soon is announced on the home page.
-    const soon = await db.maintenanceStartsIn(env.DB, soonLimit(checkedAt), soonLimit(now));
+    // Maintenance starting or ending soon is announced on the home page.
+    const soon = await db.maintenanceChangesIn(env.DB, soonLimit(checkedAt), soonLimit(now));
     if (soon || changed.length > 0) await db.enqueue(env.DB, pagesOf(...changed), now);
   }
   await db.setState(env.DB, "checked_at", now);

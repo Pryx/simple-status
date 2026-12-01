@@ -259,8 +259,8 @@ export async function listTransitions(
   return results;
 }
 
-/** Whether maintenance starts in (from, to]. */
-export async function maintenanceStartsIn(
+/** Whether maintenance starts or ends in (from, to]. */
+export async function maintenanceChangesIn(
   db: D1Database,
   from: string,
   to: string,
@@ -268,7 +268,9 @@ export async function maintenanceStartsIn(
   const row = await db
     .prepare(
       `SELECT 1 AS found FROM incidents
-       WHERE impact = 'maintenance' AND starts_at > ? AND starts_at <= ? LIMIT 1`,
+       WHERE impact = 'maintenance'
+         AND ((starts_at > ?1 AND starts_at <= ?2) OR (ends_at > ?1 AND ends_at <= ?2))
+       LIMIT 1`,
     )
     .bind(from, to)
     .first();

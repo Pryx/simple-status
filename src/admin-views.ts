@@ -5,7 +5,7 @@ import type { Incident } from "./models";
 import { renderMarkdown } from "./markdown";
 import { entriesOf } from "./pages/incident-card";
 import { notFound } from "./problem";
-import { bannerOf, serviceStatuses, startsSoon, stateOf, worst } from "./status";
+import { bannerOf, endsSoon, serviceStatuses, startsSoon, stateOf, worst } from "./status";
 import type { AppEnv } from "./types";
 import type {
   ActivityView,
@@ -25,7 +25,10 @@ async function versionOf(d1: D1Database, now: string): Promise<string> {
     db.listActivity(d1, { limit: 1 }),
     db.listCurrentIncidents(d1, now),
   ]);
-  const states = current.map((i) => `${i.id}:${startsSoon(i, now) ? "soon" : stateOf(i, now)}`);
+  const states = current.map((i) => {
+    const soon = startsSoon(i, now) || endsSoon(i, now) ? "+soon" : "";
+    return `${i.id}:${stateOf(i, now)}${soon}`;
+  });
   return [activity[0]?.id ?? 0, ...states].join(" ");
 }
 

@@ -39,17 +39,26 @@ export function worst(statuses: Iterable<Status>): Status {
   return result;
 }
 
-/** How long before it starts maintenance is announced in the banner. */
-export const SOON_MS = 15 * 60_000;
+/** How long before it starts or ends maintenance is announced in the banner. */
+export const SOON_MS = 5 * 60_000;
 
-/** The time from which something starting at `now` + SOON_MS starts soon. */
+/** What's at this time or earlier (and still to come) is soon. */
 export const soonLimit = (now: string) => new Date(Date.parse(now) + SOON_MS).toISOString();
 
-/** Whether maintenance starts within the next 15 minutes. */
-export const startsSoon = (incident: Timed & { impact: Impact }, now: string) =>
+type TimedImpact = Timed & { impact: Impact };
+
+/** Whether it's maintenance that starts within the next 5 minutes. */
+export const startsSoon = (incident: TimedImpact, now: string) =>
   incident.impact === "maintenance" &&
   stateOf(incident, now) === "upcoming" &&
   incident.starts_at <= soonLimit(now);
+
+/** Whether it's maintenance that's going on, and ends within the next 5 minutes. */
+export const endsSoon = (incident: TimedImpact, now: string) =>
+  incident.impact === "maintenance" &&
+  stateOf(incident, now) === "active" &&
+  incident.ends_at !== null &&
+  incident.ends_at <= soonLimit(now);
 
 export interface Banner {
   label: string;
@@ -58,16 +67,17 @@ export interface Banner {
 }
 
 /**
- * The headline: the overall status, or that maintenance starts soon. Only while all is
- * well: an outage, or maintenance going on already, matters more.
+ * The headline: the overall status, or that maintenance starts or ends soon. Outages
+ * matter more. It ends soon only if all that's going on does, and no more starts soon.
  */
-export function bannerOf(
-  overall: Status,
-  incidents: readonly (Timed & { impact: Impact })[],
-  now: string,
-): Banner {
-  if (overall === "operational" && incidents.some((i) => startsSoon(i, now))) {
-    return { label: "Maintenance starts soon", class: "status-operational soon" };
+export function bannerOf(overall: Status, incidents: readonly TimedImpact[], now: string): Banner {
+  const starting = incidents.some((i) => startsSoon(i, now));
+  if (overall === "operational" && starting) {
+    return { label: "Maintenance starts soon", class: "status-operational starts-soon" };
+  }
+  const active = incidents.filter((i) => stateOf(i, now) === "active");
+  if (overall === "maintenance" && !starting && active.every((i) => endsSoon(i, now))) {
+    return { label: "Maintenance ends soon", class: "status-maintenance ends-soon" };
   }
   return { label: BANNER_LABELS[overall], class: `status-${overall}` };
 }

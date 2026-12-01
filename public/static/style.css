@@ -223,10 +223,13 @@ h2 {
   letter-spacing: -0.01em;
 }
 
-/* Maintenance starts soon: from all's well to maintenance. */
-.hero.soon,
-.admin-banner.soon {
+/* Maintenance starts soon: from all's well to maintenance. Ends soon: and back. */
+.starts-soon:is(.hero, .admin-banner) {
   background: linear-gradient(100deg, var(--fill-operational) 15%, var(--fill-maintenance) 85%);
+}
+
+.ends-soon:is(.hero, .admin-banner) {
+  background: linear-gradient(100deg, var(--fill-maintenance) 15%, var(--fill-operational) 85%);
 }
 
 /* Services: a card overlapping the bottom edge of the hero */

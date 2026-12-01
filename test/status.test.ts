@@ -25,18 +25,35 @@ describe("bannerOf", () => {
     starts_at: new Date(Date.parse(NOW) + minutes * 60_000).toISOString(),
     ends_at: "2026-11-23T12:00:00.000Z",
   });
-  const soon = { label: "Maintenance starts soon", class: "status-operational soon" };
+  const ending = (minutes: number, impact: Impact = "maintenance") => ({
+    impact,
+    starts_at: BEFORE,
+    ends_at: new Date(Date.parse(NOW) + minutes * 60_000).toISOString(),
+  });
+  const soon = { label: "Maintenance starts soon", class: "status-operational starts-soon" };
+  const over = { label: "Maintenance ends soon", class: "status-maintenance ends-soon" };
 
-  it("announces maintenance in the 15 minutes before it", () => {
-    expect(bannerOf("operational", [starting(16)], NOW).label).toBe("All systems operational");
-    expect(bannerOf("operational", [starting(15)], NOW)).toEqual(soon);
+  it("announces maintenance's end in the 5 minutes before it", () => {
+    expect(bannerOf("maintenance", [ending(6)], NOW).label).toBe("Maintenance in progress");
+    expect(bannerOf("maintenance", [ending(5)], NOW)).toEqual(over);
+    expect(bannerOf("maintenance", [ending(5), ending(1), starting(60)], NOW)).toEqual(over);
+  });
+  it("but not while other maintenance goes on or starts soon, or there's an outage", () => {
+    expect(bannerOf("maintenance", [ending(3), ending(30)], NOW)).not.toEqual(over);
+    expect(bannerOf("maintenance", [ending(3), starting(4)], NOW)).not.toEqual(over);
+    expect(bannerOf("minor_outage", [ending(3)], NOW).class).toBe("status-minor_outage");
+  });
+  it("announces maintenance in the 5 minutes before it", () => {
+    expect(bannerOf("operational", [starting(6)], NOW).label).toBe("All systems operational");
+    expect(bannerOf("operational", [starting(5)], NOW)).toEqual(soon);
     expect(bannerOf("operational", [starting(60), starting(1)], NOW)).toEqual(soon);
     expect(bannerOf("operational", [starting(0)], NOW)).not.toEqual(soon);
   });
   it("but only maintenance, and only while all is well", () => {
     expect(bannerOf("operational", [starting(5, "minor_outage")], NOW)).not.toEqual(soon);
     for (const status of ["maintenance", "minor_outage", "major_outage"] as const) {
-      expect(bannerOf(status, [starting(5)], NOW).class).toBe(`status-${status}`);
+      const active = { impact: status, starts_at: BEFORE, ends_at: AFTER };
+      expect(bannerOf(status, [active, starting(5)], NOW).class).toBe(`status-${status}`);
     }
   });
 });

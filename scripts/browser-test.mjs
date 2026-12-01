@@ -446,9 +446,9 @@ async function run() {
 
   // Maintenance starts soon, once nothing else is going on
   const inMinutes = (n) => new Date(Date.now() + n * 60_000).toISOString();
-  await api("POST", "/incidents", {
+  const upgrade = await api("POST", "/incidents", {
     ...{ title: "Database upgrade", impact: "maintenance", service_ids: [first] },
-    ...{ starts_at: inMinutes(10), ends_at: inMinutes(70) },
+    ...{ starts_at: inMinutes(4), ends_at: inMinutes(70) },
   });
   await poll();
   await sleep(1000);
@@ -457,7 +457,7 @@ async function run() {
   await poll();
   ok(
     "maintenance soon is announced",
-    await until(`${q(".hero.soon h1")}?.textContent.trim() === "Maintenance starts soon"`),
+    await until(`${q(".hero.starts-soon h1")}?.textContent.trim() === "Maintenance starts soon"`),
   );
   ok(
     "with a gradient",
@@ -466,8 +466,18 @@ async function run() {
   await js("scrollTo(0, 0)");
   await screenshot("soon");
   await go("/admin");
-  ok("and in the admin", (await text(".admin-banner.soon")).includes("Maintenance starts soon"));
-  await screenshot("soon-admin");
+  ok("and in the admin", (await text(".admin-banner.starts-soon")).includes("starts soon"));
+  await api("PATCH", `/incidents/${upgrade.id}`, {
+    ...{ starts_at: inMinutes(-60), ends_at: inMinutes(4) },
+  });
+  await poll();
+  ok(
+    "its end too, in the admin",
+    await until(`${q(".admin-banner.ends-soon")}?.textContent.includes("Maintenance ends soon")`),
+  );
+  await go("/");
+  ok("and on the public page", (await text(".hero.ends-soon h1")) === "Maintenance ends soon");
+  await screenshot("ends-soon");
 
   ok(`no script errors ${problems.join("; ")}`, problems.length === 0);
 }
