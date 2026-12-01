@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:browser": "node scripts/browser-test.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "site-config": "node scripts/site-config.mjs",
     "setup": "node scripts/setup.mjs"
