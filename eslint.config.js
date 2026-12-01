@@ -4,7 +4,13 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["node_modules/", ".wrangler/", "coverage/", "worker-configuration.d.ts"]),
+  globalIgnores([
+    "node_modules/",
+    ".wrangler/",
+    "coverage/",
+    "worker-configuration.d.ts",
+    "public/static/admin.js", // Built from admin/.
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

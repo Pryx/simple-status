@@ -9,6 +9,7 @@ node_modules/
 
 # Generated
 worker-configuration.d.ts
+public/static/admin.js
 coverage/
 
 # Editors

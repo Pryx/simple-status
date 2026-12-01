@@ -132,13 +132,18 @@ npm run db:migrate
 npm run dev                      # http://localhost:8787, admin at /admin
 npm run demo:setup && npm run demo   # or: a separate database with example data
 npm run check                    # typecheck, lint, format, tests
+npm run test:browser             # the admin in headless Chromium, on a throwaway database
 ```
+
+The admin is a [Preact](https://preactjs.com/) app in `admin/`, built by Vite to
+`public/static/admin.js` (`dev`, `demo` and `deploy` do that; run `npm run build:watch`
+next to `npm run dev` while changing it).
 
 Locally there's no cron job: the site at `/` publishes pending pages on each request.
 
 Code: `src/status.ts` (status rules), `src/db.ts` (SQL), `src/admin-api.ts`,
-`src/publish.tsx` (renders the site to R2), `src/pages/` (HTML), `public/static/`
-(CSS and small scripts), `migrations/`, `scripts/` (setup, import, config).
+`src/admin-views.ts` (what the admin shows), `admin/` (the admin app), `src/publish.tsx`
+(renders the site to R2), `src/pages/` (HTML), `public/static/` (CSS and small scripts), `migrations/`, `scripts/` (setup, import, config).
 
 More: [plan](docs/plan.md), [hosting](docs/hosting.md),
 [design and scope](docs/considerations.md), [v2 reference](docs/v2/).

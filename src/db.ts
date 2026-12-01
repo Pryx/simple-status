@@ -1,39 +1,14 @@
+import type { Activity, ActivityDetails, Incident, IncidentUpdate, Service } from "./models";
 import type { IncidentInput, ServiceInput, UpdateInput } from "./schemas";
-import type { Impact, UpdateStatus } from "./status";
 
-export interface Service {
-  id: string;
-  name: string;
-  description: string;
-  position: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface Incident {
-  id: string;
-  title: string;
-  body: string;
-  impact: Impact;
-  starts_at: string;
-  ends_at: string | null;
-  service_ids: string[];
-  /** Newest first. */
-  updates: IncidentUpdate[];
-  /** Who created it. Admin only: incidentJson leaves it out of everything published. */
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface IncidentUpdate {
-  id: string;
-  status: UpdateStatus;
-  body: string;
-  /** Who posted it. Admin only, like Incident.created_by. */
-  created_by: string | null;
-  created_at: string;
-}
+export type {
+  Action,
+  Activity,
+  ActivityDetails,
+  Incident,
+  IncidentUpdate,
+  Service,
+} from "./models";
 
 /** Position of an incident in a listing, for keyset pagination. */
 export interface Cursor {
@@ -525,38 +500,6 @@ export async function setState(db: D1Database, key: string, value: string): Prom
 }
 
 // Activity log
-
-export const ACTIONS = [
-  "incident.created",
-  "incident.edited",
-  "incident.deleted",
-  "update.posted",
-  "update.deleted",
-  "service.created",
-  "service.edited",
-  "service.deleted",
-  "services.reordered",
-  "site.republished",
-] as const;
-export type Action = (typeof ACTIONS)[number];
-
-export interface ActivityDetails {
-  /** The incident's title or the service's name, so entries read well after deletion. */
-  name?: string;
-  /** Fields changed by an edit. */
-  changed?: string[];
-  /** An update's status. */
-  status?: string;
-}
-
-export interface Activity {
-  id: number;
-  at: string;
-  actor: string;
-  action: Action;
-  subject_id: string | null;
-  details: ActivityDetails;
-}
 
 export async function logActivity(db: D1Database, entry: Omit<Activity, "id">): Promise<void> {
   await db

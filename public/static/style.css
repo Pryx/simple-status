@@ -1499,6 +1499,177 @@ button.busy::before {
   }
 }
 
+/* Admin: parts of the app. */
+
+.two-columns {
+  align-items: start;
+}
+
+/* Room for the navigation on phones: the dashboard links to the site too. */
+@media (max-width: 36rem) {
+  .admin-bar .view-site,
+  .admin-bar .site-name {
+    display: none;
+  }
+
+  .admin-bar .wrap {
+    gap: 0.5rem;
+  }
+
+  .admin-bar nav {
+    gap: 0;
+  }
+
+  .admin-bar nav a {
+    padding-inline: 0.4rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* A fieldset only there to disable what's in it while it's sent. */
+fieldset.plain {
+  display: contents;
+}
+
+fieldset.plain.stack {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+fieldset.plain.add-service {
+  display: flex;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
+.field > small,
+.field > .md-editor {
+  font-weight: 400;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+legend button.link {
+  margin-left: 0.75rem;
+  font-size: 0.9rem;
+}
+
+button.small {
+  padding: 0.2rem 0.65rem;
+  font-size: 0.875rem;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+button:disabled:not(.busy) {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--link);
+  border-radius: 0.25rem;
+  background: var(--card-muted);
+}
+
+.offline {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  background: var(--fill-major_outage);
+  color: #fff;
+  text-align: center;
+}
+
+.offline button.link {
+  color: inherit;
+}
+
+.page-head h1:focus {
+  outline: none;
+}
+
+dialog.confirm {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 30%);
+}
+
+dialog.confirm::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.confirm-body {
+  padding: 1.25rem;
+}
+
+.confirm-body h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.confirm-body p {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.confirm-body .actions {
+  justify-content: flex-end;
+}
+
+button.danger.filled {
+  background: var(--fill-major_outage);
+  border-color: var(--fill-major_outage);
+  color: #fff;
+}
+
+/* Only shown if loading takes a moment, so that fast loads don't flicker. */
+.loading {
+  width: 2rem;
+  height: 2rem;
+  margin: 4rem auto;
+  border: 4px solid var(--muted);
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation:
+    spin 0.8s linear infinite,
+    appear 0s 0.3s forwards;
+}
+
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
 /* Narrow screens: an incident's labels go on a row of their own, under the title. */
 @media (max-width: 40rem) {
   .incident > header {

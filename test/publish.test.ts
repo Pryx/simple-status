@@ -5,7 +5,6 @@ import { enqueueAll, peekQueue } from "../src/db";
 import { publishQueued, scheduledPublish } from "../src/publish";
 import {
   admin,
-  get,
   createIncident,
   createService,
   hoursFromNow,
@@ -185,9 +184,9 @@ describe("publishing progress", () => {
     expect(await db.queueLength(env.DB)).toBe(12);
 
     // The dashboard shows the progress so far.
-    const html = await (await get("/admin")).text();
-    expect(html).toContain("12 pages left, about a minute");
-    expect(html).toContain('aria-valuemax="20" aria-valuenow="8"');
+    const dashboard = async () =>
+      (await admin("GET", "/views/dashboard")).json<{ queue: unknown }>();
+    expect((await dashboard()).queue).toEqual({ queued: 12, total: 20 });
 
     // Each check publishes 5 more.
     const check = async () =>
@@ -195,9 +194,7 @@ describe("publishing progress", () => {
     expect(await check()).toEqual({ queued: 7, total: 20 });
     expect(await check()).toEqual({ queued: 2, total: 20 });
     expect(await check()).toEqual({ queued: 0, total: 0 });
-    expect(await (await get("/admin")).text()).toMatch(
-      /class="card publish-status"[^>]* hidden=""/,
-    );
+    expect((await dashboard()).queue).toEqual({ queued: 0, total: 0 });
   });
 
   it("keeps what a run published even if the run is stopped part-way", async () => {

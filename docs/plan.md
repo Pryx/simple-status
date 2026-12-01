@@ -15,7 +15,7 @@ version. Background is in [considerations.md](considerations.md) and
 
 **Stack:** TypeScript, Hono, zod, Cloudflare Workers + D1 + R2, Cloudflare Access,
 Vitest, Wrangler, markdown-it. No ORM (a few tables of plain SQL, with Wrangler's D1
-migrations), no frontend framework, no CSS framework.
+migrations), no CSS framework. The admin is a Preact app, built with Vite; the public pages stay static HTML with a small script.
 
 ## Architecture
 

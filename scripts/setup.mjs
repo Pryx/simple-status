@@ -521,6 +521,7 @@ const run = (command) => {
   }
 };
 
+run(["npx", "vite", "build"]);
 run(["node", "scripts/site-config.mjs"]);
 run(["npx", "wrangler", "d1", "migrations", "apply", "DB", "--remote", "-c", "wrangler.site.json"]);
 

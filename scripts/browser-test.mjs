@@ -171,6 +171,14 @@ const api = async (method, path, body) => {
   return res.status === 204 ? null : res.json();
 };
 
+/** Saved to the folder in SCREENSHOTS, if that's set. */
+const screenshot = async (name) => {
+  if (!process.env.SCREENSHOTS) return;
+  const { result } = await cdp("Page.captureScreenshot", { format: "png" });
+  const file = join(process.env.SCREENSHOTS, `${name}.png`);
+  writeFileSync(file, Buffer.from(result.data, "base64"));
+};
+
 let failed = 0;
 let passed = 0;
 const ok = (name, result) => {
@@ -338,6 +346,7 @@ async function run() {
   await go(`/admin/incidents/${a.id}`);
   const rows = await js(`document.querySelectorAll(".update-summary").length`);
   await click("[data-action=delete][data-api*='/updates/']");
+  await click("[data-confirm]");
   ok(
     "an update is deleted",
     await until(`document.querySelectorAll(".update-summary").length === ${rows - 1}`),
@@ -354,10 +363,76 @@ async function run() {
   ok("the activity is listed", await until(mainHas("edited the title")));
   await go(`/admin/incidents/${a.id}`);
   await click(".danger-zone [data-action=delete]");
+  await click("[data-confirm]");
   ok(
     "deleting it goes to the dashboard",
     await until(`location.pathname === "/admin" && !${mainHas("Outage A renamed")}`),
   );
+
+  // Navigating, with unsaved changes
+  await go("/admin");
+  await click('a[href="/admin/incidents/new"]');
+  ok("links don't load the page", (await until(`${q("[name=title]")}`)) && (await same()));
+  ok("the heading is focused", await js(`document.activeElement === ${q("h1")}`));
+  await click("[name=impact][value=maintenance]");
+  await type("[name=starts_at]", "2027-02-01T10:00");
+  await click(".presets button:nth-child(3)");
+  ok("a duration preset", (await ends()) === "2027-02-01T12:00");
+  await screenshot("new-incident");
+  await click('nav a[href="/admin/services"]');
+  ok("leaving unsaved changes asks", await until(q("dialog[open]")));
+  await screenshot("dialog");
+  await js(`${q("dialog .actions button")}.click()`);
+  ok(
+    "and can be cancelled",
+    (await js("location.pathname")) === "/admin/incidents/new" && (await ends()) !== "",
+  );
+  await js("history.back()");
+  ok("so does Back", await until(q("dialog[open]")));
+  ok("which stays meanwhile", await until(`location.pathname === "/admin/incidents/new"`));
+  await click("[data-confirm]");
+  ok("and then goes back", await until(`location.pathname === "/admin" && ${q(".admin-banner")}`));
+  await js("history.forward()");
+  ok("Forward works too", await until(`${q("[name=title]")}?.value === ""`));
+
+  // Someone else editing the same incident
+  await go(`/admin/incidents/${b.id}`);
+  await type("[name=title]", "My title");
+  await api("PATCH", `/incidents/${b.id}`, { impact: "minor_outage" });
+  await poll();
+  ok("their change is noticed", await until(q("[data-stale]")));
+  ok("mine is kept", (await value("[name=title]")) === "My title");
+  await screenshot("incident");
+  await click("main form.form-card button[type=submit]");
+  await until(`${q("h1")}.textContent === "My title"`);
+  const merged = await (await fetch(`${BASE}/api/v1/incidents/${b.id}`)).json();
+  ok("and both are stored", merged.title === "My title" && merged.impact === "minor_outage");
+
+  // Not reachable, and a narrow screen
+  await cdp("Network.emulateNetworkConditions", {
+    ...{ offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 },
+  });
+  await poll();
+  ok("being offline is shown", await until(q(".offline")));
+  await latency(0);
+  await poll();
+  ok("until it's back", await until(`!${q(".offline")}`));
+  await go("/admin");
+  await screenshot("dashboard");
+  await cdp("Emulation.setDeviceMetricsOverride", {
+    ...{ width: 375, height: 800, deviceScaleFactor: 1, mobile: true },
+  });
+  for (const path of ["", "/services", "/activity", "/incidents/new", `/incidents/${b.id}`]) {
+    await go(`/admin${path}`);
+    const wide = await js("document.documentElement.scrollWidth > innerWidth");
+    ok(`/admin${path.replace(b.id, ":id")} fits a phone`, !wide);
+  }
+  ok(
+    "so does the navigation",
+    await js(`${q(".admin-bar nav")}.scrollWidth <= ${q(".admin-bar nav")}.clientWidth`),
+  );
+  await screenshot("phone");
+  await cdp("Emulation.clearDeviceMetricsOverride");
 
   // The public page
   await api("POST", "/publish", {});
