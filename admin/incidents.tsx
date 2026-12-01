@@ -321,23 +321,41 @@ export function IncidentForm(props: {
     if (stale && !dirty) adopt();
   });
 
-  // A maintenance window is at least 15 minutes: an end that's empty or too soon moves to
-  // 15 minutes after the start; a longer window is left alone. Applied on leaving a field
-  // (not on every keystroke, when a half-typed date is already a date) and before Enter
-  // submits. Maintenance that has ended stays as it is: it may have ended early.
+  // Maintenance always has a start and an end, at least 15 minutes apart. An empty start
+  // becomes the stored one, or now; an end that's empty or too soon moves to 15 minutes
+  // after the start; a longer window is left alone. Applied on choosing maintenance, on
+  // leaving a field (not on every keystroke, when a half-typed date is already a date) and
+  // before Enter submits. Maintenance that has ended keeps its end: it may have ended early.
   const ended = incident?.ends_at ? new Date(incident.ends_at) <= new Date() : false;
+  /** The start that was filled in, to take it back if it's not maintenance after all. */
+  const filledStart = useRef("");
+  const nextMinute = () => Math.ceil(Date.now() / MINUTE) * MINUTE;
   const begins = () => {
     const from = draft.current.starts_at || base.starts_at;
-    return from ? new Date(from).getTime() : Math.ceil(Date.now() / MINUTE) * MINUTE;
+    return from ? new Date(from).getTime() : nextMinute();
   };
-  const extendWindow = () => {
+  const completeWindow = () => {
+    if (draft.current.impact !== "maintenance") return;
+    if (!draft.current.starts_at) {
+      if (!base.starts_at) filledStart.current = toLocal(nextMinute());
+      change({ starts_at: base.starts_at || filledStart.current });
+    }
+    if (ended) return;
     const f = draft.current;
-    if (f.impact !== "maintenance" || ended) return;
-    if (f.starts_at === base.starts_at && f.ends_at === base.ends_at) return;
-    if (!f.starts_at && !f.ends_at) return;
-    const earliest = begins() + MIN_WINDOW;
-    if (!f.ends_at || new Date(f.ends_at).getTime() < earliest)
-      change({ ends_at: toLocal(earliest) });
+    if (!f.ends_at) {
+      // Not in the past, if it started a while ago: that would end it right away.
+      change({ ends_at: toLocal(Math.max(begins(), nextMinute()) + MIN_WINDOW) });
+    } else if (f.starts_at !== base.starts_at || f.ends_at !== base.ends_at) {
+      const earliest = begins() + MIN_WINDOW;
+      if (new Date(f.ends_at).getTime() < earliest) change({ ends_at: toLocal(earliest) });
+    }
+  };
+  const chooseImpact = (impact: Impact) => {
+    change({ impact });
+    completeWindow();
+    if (impact === "maintenance" || !filledStart.current) return;
+    if (draft.current.starts_at === filledStart.current) change({ starts_at: "", ends_at: "" });
+    filledStart.current = "";
   };
   const timeProps = (key: "starts_at" | "ends_at") => ({
     type: "datetime-local" as const,
@@ -346,9 +364,9 @@ export function IncidentForm(props: {
     onInput: (event: { currentTarget: HTMLInputElement }) => {
       change({ [key]: event.currentTarget.value });
     },
-    onBlur: extendWindow,
+    onBlur: completeWindow,
     onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === "Enter") extendWindow();
+      if (event.key === "Enter") completeWindow();
     },
   });
 
@@ -357,10 +375,11 @@ export function IncidentForm(props: {
     return {
       title: f.title.trim() ? "" : "Enter a title.",
       services: f.service_ids.length > 0 ? "" : "Choose at least one service.",
+      starts: f.impact !== "maintenance" || f.starts_at ? "" : "Choose when it starts.",
       ends: f.impact !== "maintenance" || f.ends_at ? "" : "Choose when it's planned to end.",
     };
   };
-  const errors = tried ? validate() : { title: "", services: "", ends: "" };
+  const errors = tried ? validate() : { title: "", services: "", starts: "", ends: "" };
 
   const toggle = (service: string, on: boolean) => {
     const others = draft.current.service_ids.filter((s) => s !== service);
@@ -398,9 +417,11 @@ export function IncidentForm(props: {
           ? "[name=title]"
           : found.services
             ? "[name=service_ids]"
-            : found.ends
-              ? "[name=ends_at]"
-              : null;
+            : found.starts
+              ? "[name=starts_at]"
+              : found.ends
+                ? "[name=ends_at]"
+                : null;
         if (!first) void submit();
         else form.current?.querySelector<HTMLElement>(first)?.focus();
       }}
@@ -440,8 +461,7 @@ export function IncidentForm(props: {
                 value={value}
                 checked={value === fields.impact}
                 onChange={() => {
-                  change({ impact: value });
-                  extendWindow();
+                  chooseImpact(value);
                 }}
               />
               <span>{STATUS_LABELS[value]}</span>
@@ -491,8 +511,16 @@ export function IncidentForm(props: {
         <div class="two-columns">
           <label>
             Starts
-            <input {...timeProps("starts_at")} />
-            <small>Your local time. Empty: {incident ? "unchanged" : "now"}.</small>
+            <input
+              {...timeProps("starts_at")}
+              required={maintenance}
+              aria-invalid={Boolean(errors.starts)}
+              aria-describedby={`${id}-starts`}
+            />
+            <FieldError id={`${id}-starts`} text={errors.starts} />
+            <small>
+              Your local time.{!maintenance && ` Empty: ${incident ? "unchanged" : "now"}.`}
+            </small>
           </label>
           {/* Only maintenance has a planned end; an outage ends with an "Ended" update. */}
           {maintenance && (
@@ -501,6 +529,7 @@ export function IncidentForm(props: {
                 Ends
                 <input
                   {...timeProps("ends_at")}
+                  required
                   aria-invalid={Boolean(errors.ends)}
                   aria-describedby={`${id}-ends`}
                 />
