@@ -225,7 +225,7 @@ h2 {
 
 /* Maintenance starts soon: from all's well to maintenance. Ends soon: and back. */
 .starts-soon:is(.hero, .admin-banner) {
-  background: linear-gradient(to bottom, var(--fill-operational) -25%, var(--fill-maintenance) 65%);
+  background: linear-gradient(to bottom, var(--fill-operational) -5%, var(--fill-maintenance) 65%);
 }
 
 .ends-soon:is(.hero, .admin-banner) {
